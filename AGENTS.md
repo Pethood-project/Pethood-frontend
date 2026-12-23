@@ -18,6 +18,7 @@ Cada app es un proyecto npm independiente (propio `package.json`/lockfile) — n
 - `ROADMAP.md` — plan de desarrollo por fases.
 - `ARQUITECTURA.md` — árbol de directorios de ambos repos y convención de branches.
 - `specs/` — spec aprobada del módulo, a leer antes de implementar cualquier pantalla.
+- `DESPLIEGUE.md` — variables y pasos manuales pendientes para el entorno local y para producción, de los dos repos. Leerlo antes de unir a `main` o desplegar.
 - `DEUDA_TECNICA.md` — lo que sabemos que está a medias o postergado, **incluida la de este repo** (falta de linter, tests que el CI no corre, límites espejados a mano). Consultarlo antes de "arreglar" algo que parece roto, y anotar ahí la deuda nueva.
 
 No se leen completas en cada cambio: consultá solo lo que la tarea toque.

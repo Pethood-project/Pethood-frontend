@@ -9,6 +9,8 @@ import { login } from "@/services/auth";
 
 export interface EstadoLogin {
   error?: string;
+  /** La contraseña es correcta pero falta confirmar este correo con el código. */
+  confirmarEmail?: string;
 }
 
 // Este panel es exclusivo para Administrador y Refugio (CLAUDE.md) — un Adoptante
@@ -30,6 +32,7 @@ export async function loginAction(_estadoPrevio: EstadoLogin, formData: FormData
   try {
     respuesta = await login({ email, password });
   } catch (error) {
+    if (error instanceof ApiError && error.codigo === "EMAIL_SIN_CONFIRMAR") return { confirmarEmail: email };
     if (error instanceof ApiError) return { error: error.message };
     return { error: "No pudimos iniciar sesión. Intentá de nuevo." };
   }

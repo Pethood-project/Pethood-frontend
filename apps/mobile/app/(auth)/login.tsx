@@ -13,7 +13,7 @@ import { PALETA } from '@/constants/theme';
 import { useSesion } from '@/hooks/useSesion';
 import { validarEmail, validarPasswordIngreso } from '@/lib/validacionRegistro';
 import { ApiError } from '@/services/api';
-import { login } from '@/services/auth';
+import { login, reenviarCodigo } from '@/services/auth';
 import type { Usuario } from '@/types/auth';
 
 /**
@@ -73,6 +73,19 @@ export default function LoginScreen() {
     [establecerSesion, router],
   );
 
+  // La cuenta existe pero nunca se confirmó el correo: va un código nuevo y a ingresarlo. Si el
+  // envío falla, desde esa pantalla se puede pedir otro.
+  const pedirConfirmacion = async (): Promise<void> => {
+    const destino = email.trim().toLowerCase();
+    const codigo = await reenviarCodigo(destino)
+      .then((respuesta) => respuesta.codigo)
+      .catch(() => undefined);
+    router.push({
+      pathname: '/confirmar-email',
+      params: { email: destino, ...(codigo ? { codigo } : {}) },
+    } as unknown as Href);
+  };
+
   const handleLogin = async (): Promise<void> => {
     if (!validateForm()) return;
 
@@ -82,6 +95,10 @@ export default function LoginScreen() {
       const respuesta = await login(email.trim(), password);
       await completarSesion(respuesta.token, respuesta.usuario);
     } catch (error) {
+      if (error instanceof ApiError && error.codigo === 'EMAIL_SIN_CONFIRMAR') {
+        await pedirConfirmacion();
+        return;
+      }
       const mensaje =
         error instanceof ApiError
           ? error.mensaje

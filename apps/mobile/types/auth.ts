@@ -74,9 +74,15 @@ export interface RespuestaAuth {
   token: string;
 }
 
-export interface RespuestaRecuperar {
+/** Se mandó un código por mail. `codigo` solo llega en desarrollo. */
+export interface RespuestaCodigo {
   mensaje: string;
   codigo?: string;
+}
+
+/** Registrarse no abre sesión: falta confirmar el correo con el código. */
+export interface RespuestaRegistro extends RespuestaCodigo {
+  email: string;
 }
 
 export interface RegistroPayload {
@@ -97,7 +103,6 @@ export interface RegistroPayload {
 export interface ActualizarPerfilPayload {
   nombre: string;
   apellido: string;
-  email: string;
   telefono: string;
   provincia: string;
   localidad: string;

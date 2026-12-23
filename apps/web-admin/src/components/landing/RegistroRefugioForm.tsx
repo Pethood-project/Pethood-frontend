@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 
+import { ConfirmarEmail } from "@/components/ui/ConfirmarEmail";
 import { ErrorCampo } from "@/components/ui/ErrorCampo";
 import { Feedback } from "@/components/ui/Feedback";
 import { useTocados } from "@/lib/useTocados";
@@ -39,6 +40,7 @@ export function RegistroRefugioForm() {
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [exito, setExito] = useState<string | null>(null);
+  const [porConfirmar, setPorConfirmar] = useState<{ email: string; codigo?: string } | null>(null);
   const { ver, tocar, intentarEnviar, reiniciar } = useTocados();
 
   const errores: Record<Campo | "rimg", string | null> = {
@@ -76,6 +78,22 @@ export function RegistroRefugioForm() {
     </div>
   );
 
+  if (porConfirmar) {
+    return (
+      <div>
+        <h3 className="mb-3 text-xl">Falta un paso: confirmá tu correo</h3>
+        <ConfirmarEmail
+          email={porConfirmar.email}
+          codigoDePrueba={porConfirmar.codigo}
+          onConfirmado={() => {
+            setPorConfirmar(null);
+            setExito("¡Listo! Recibimos tu solicitud. Un administrador va a revisar tu refugio y, cuando lo apruebe, vas a poder ingresar con tu email y contraseña.");
+          }}
+        />
+      </div>
+    );
+  }
+
   return (
     <form
       aria-label="Registro de refugio u ONG"
@@ -103,8 +121,8 @@ export function RegistroRefugioForm() {
 
         setEnviando(true);
         try {
-          await registrarRefugio(datos);
-          setExito("¡Listo! Recibimos tu solicitud. Un administrador va a revisar tu refugio y, cuando lo apruebe, vas a poder ingresar con tu email y contraseña.");
+          const { email, codigo } = await registrarRefugio(datos);
+          setPorConfirmar({ email, codigo });
           setV(VACIO);
           setImagen(null);
           e.target.reset();

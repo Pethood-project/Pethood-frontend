@@ -133,6 +133,7 @@ function RootNavigator() {
         <Stack.Screen name="preguntas-adopcion/[id]" options={{ presentation: 'card' }} />
         <Stack.Screen name="perfil/editar" options={{ presentation: 'card' }} />
         <Stack.Screen name="perfil/password" options={{ presentation: 'card' }} />
+        <Stack.Screen name="perfil/email" options={{ presentation: 'card' }} />
         {/* Spec 002.1. DNI + selfie para verificar la identidad; se entra desde el menú de Perfil. */}
         <Stack.Screen name="perfil/verificacion" options={{ presentation: 'card' }} />
         {/* Spec 017. Datos del refugio: se entra desde el ícono de Mi Perfil en la vista de refugio. */}

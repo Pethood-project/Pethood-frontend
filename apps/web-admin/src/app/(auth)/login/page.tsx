@@ -3,10 +3,11 @@
 import { Eye, EyeOff } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { use, useActionState, useEffect, useState } from "react";
+import { startTransition, use, useActionState, useEffect, useState } from "react";
 import { useFormStatus } from "react-dom";
 
 import { Button } from "@/components/ui/Button";
+import { ConfirmarEmail } from "@/components/ui/ConfirmarEmail";
 import { bordeCampo, ErrorCampo } from "@/components/ui/ErrorCampo";
 import { useTocados } from "@/lib/useTocados";
 import { validarEmail, validarPasswordIngreso } from "@/lib/validation";
@@ -53,6 +54,14 @@ export default function LoginPage({ searchParams }: { searchParams: Promise<{ er
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const { ver, tocar, intentarEnviar } = useTocados();
+
+  // Con el correo confirmado se vuelve a ingresar con lo que ya había escrito.
+  const ingresar = () => {
+    const datos = new FormData();
+    datos.set("email", email);
+    datos.set("password", password);
+    startTransition(() => formAction(datos));
+  };
   const errorEmail = validarEmail(email);
   const errorPassword = validarPasswordIngreso(password);
 
@@ -104,6 +113,13 @@ export default function LoginPage({ searchParams }: { searchParams: Promise<{ er
             <span className="font-heading text-2xl text-neutral-900">PetHood</span>
           </Link>
 
+          {estado.confirmarEmail ? (
+            <>
+              <h1 className="mb-1 font-heading text-3xl text-neutral-900">Confirmá tu correo</h1>
+              <ConfirmarEmail email={estado.confirmarEmail} pedirAlAbrir onConfirmado={ingresar} />
+            </>
+          ) : (
+          <>
           <form
             action={formAction}
             noValidate
@@ -190,6 +206,8 @@ export default function LoginPage({ searchParams }: { searchParams: Promise<{ er
             {/* ds-allow-hardcode:end */}
             Continuar con Google
           </a>
+          </>
+          )}
         </div>
       </main>
     </div>

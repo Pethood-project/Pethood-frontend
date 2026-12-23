@@ -264,7 +264,7 @@ export default function RegisterScreen() {
     setFormError(undefined);
     setEmailYaRegistrado(false);
     try {
-      await registro(
+      const respuesta = await registro(
         {
           nombre: form.firstName.trim(),
           apellido: form.lastName.trim(),
@@ -279,8 +279,13 @@ export default function RegisterScreen() {
         },
         foto,
       );
-      toast.mostrarExito('Tu cuenta fue creada con éxito');
-      router.replace('/login');
+      router.replace({
+        pathname: '/confirmar-email',
+        params: {
+          email: respuesta.email,
+          ...(respuesta.codigo ? { codigo: respuesta.codigo } : {}),
+        },
+      } as unknown as Href);
     } catch (error) {
       const mensaje =
         error instanceof ApiError

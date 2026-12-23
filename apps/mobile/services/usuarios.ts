@@ -3,6 +3,7 @@ import { apiFetch } from '@/services/api';
 import type {
   ActualizarPerfilPayload,
   DocumentosIdentidad,
+  RespuestaCodigo,
   RespuestaPerfil,
   UbicacionPreview,
 } from '@/types/auth';
@@ -38,7 +39,6 @@ export async function actualizarPerfil(
   const form = new FormData();
   form.append('nombre', payload.nombre);
   form.append('apellido', payload.apellido);
-  form.append('email', payload.email);
   form.append('telefono', payload.telefono);
   form.append('provincia', payload.provincia);
   form.append('localidad', payload.localidad);
@@ -108,6 +108,32 @@ export function cambiarPassword(
       passwordNueva,
       ...(passwordActual ? { passwordActual } : {}),
     },
+  });
+}
+
+/** Primer paso para cambiar el correo: manda un código al nuevo. */
+export function solicitarCambioEmail(
+  token: string,
+  emailNuevo: string,
+  passwordActual?: string,
+): Promise<RespuestaCodigo> {
+  return apiFetch<RespuestaCodigo>('/usuarios/me/email', {
+    method: 'POST',
+    token,
+    body: { emailNuevo, ...(passwordActual ? { passwordActual } : {}) },
+  });
+}
+
+/** Cambia el correo, cierra las demás sesiones y devuelve el token nuevo para esta. */
+export function confirmarCambioEmail(
+  token: string,
+  emailNuevo: string,
+  codigo: string,
+): Promise<{ token: string }> {
+  return apiFetch<{ token: string }>('/usuarios/me/email/confirmar', {
+    method: 'POST',
+    token,
+    body: { emailNuevo, codigo },
   });
 }
 

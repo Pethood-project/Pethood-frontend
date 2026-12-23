@@ -4,8 +4,8 @@
  *
  * Es la pantalla a la que lleva el ícono de perfil de GUI-09: además de los datos, vive acá
  * el mail (que ya no se muestra apenas se entra al perfil) y las acciones sensibles de la
- * cuenta. Mientras no hay cambios sin guardar se ven "Cambiar contraseña", "Cerrar sesión" y
- * "Dar de baja"; apenas se toca un campo, esos tres desaparecen y sólo quedan "Guardar
+ * cuenta. Mientras no hay cambios sin guardar se ven "Cambiar correo", "Cambiar contraseña",
+ * "Cerrar sesión" y "Dar de baja"; apenas se toca un campo, esos cuatro desaparecen y sólo quedan "Guardar
  * cambios" y "Cancelar" — así nunca conviven un botón de cuenta con uno de guardado.
  *
  * Estética del artboard 23 (paleta Organic): encabezado crema con la flecha redonda, tarjeta
@@ -46,7 +46,6 @@ import {
   sanitizarNombrePersona,
   sanitizarTelefono,
   validarCalleAltura,
-  validarEmail,
   validarNombrePersona,
   validarTelefono,
 } from '@/lib/validacionRegistro';
@@ -65,7 +64,6 @@ import { LIMITES } from '@/shared/validation/limits';
 interface Formulario {
   nombre: string;
   apellido: string;
-  email: string;
   telefono: string;
   /** Vacío si todavía no lo cargó: se carga una sola vez (spec 027). */
   dni: string;
@@ -77,7 +75,6 @@ interface Formulario {
 interface Errores {
   nombre?: string;
   apellido?: string;
-  email?: string;
   telefono?: string;
   dni?: string;
   calleAltura?: string;
@@ -87,7 +84,6 @@ function vacio(): Formulario {
   return {
     nombre: '',
     apellido: '',
-    email: '',
     telefono: '',
     dni: '',
     provincia: '',
@@ -129,7 +125,6 @@ export default function EditarPerfilScreen() {
     () =>
       !validarNombrePersona(form.nombre, 'nombre') &&
       !validarNombrePersona(form.apellido, 'apellido') &&
-      !validarEmail(form.email) &&
       !validarTelefono(form.telefono) &&
       (dniGuardado || !form.dni.trim() || !validarDni(form.dni)) &&
       !validarCalleAltura(form.calleAltura),
@@ -162,7 +157,6 @@ export default function EditarPerfilScreen() {
         const siguiente: Formulario = {
           nombre: respuesta.usuario.nombre,
           apellido: respuesta.usuario.apellido,
-          email: respuesta.usuario.email,
           telefono: respuesta.usuario.telefono ?? '',
           dni: respuesta.usuario.dni ?? '',
           provincia: respuesta.usuario.provincia ?? '',
@@ -282,11 +276,6 @@ export default function EditarPerfilScreen() {
     );
   };
 
-  const handleEmailChange = (value: string): void => {
-    setCampo('email', value);
-    setFieldError('email', value.trim() ? validarEmail(value) : undefined);
-  };
-
   const handleTelefonoChange = (value: string): void => {
     const formateado = sanitizarTelefono(value);
     setCampo('telefono', formateado);
@@ -352,7 +341,6 @@ export default function EditarPerfilScreen() {
     const next: Errores = {
       nombre: validarNombrePersona(form.nombre, 'nombre'),
       apellido: validarNombrePersona(form.apellido, 'apellido'),
-      email: validarEmail(form.email),
       telefono: validarTelefono(form.telefono),
       // Opcional al editar: si lo escribió, tiene que ser válido.
       dni: !dniGuardado && form.dni.trim() ? (validarDni(form.dni) ?? undefined) : undefined,
@@ -383,7 +371,6 @@ export default function EditarPerfilScreen() {
         {
           nombre: form.nombre.trim(),
           apellido: form.apellido.trim(),
-          email: form.email.trim(),
           telefono: form.telefono.trim(),
           provincia: form.provincia.trim(),
           localidad: form.localidad.trim(),
@@ -486,17 +473,10 @@ export default function EditarPerfilScreen() {
               <FormCardRow>
                 <TextField
                   label="Correo"
-                  obligatorio
-                  lapiz
                   grande
-                  value={form.email}
-                  onChangeText={handleEmailChange}
-                  onBlur={() => setFieldError('email', validarEmail(form.email))}
-                  error={errors.email}
-                  keyboardType="email-address"
-                  autoCapitalize="none"
-                  autoComplete="email"
-                  textContentType="emailAddress"
+                  value={usuario?.email ?? ''}
+                  editable={false}
+                  ayuda="Se cambia más abajo, con «Cambiar correo»."
                 />
               </FormCardRow>
               <FormCardRow>
@@ -630,6 +610,16 @@ export default function EditarPerfilScreen() {
                 >
                   <Ionicons name="log-out-outline" size={20} color={PALETA.estado.error} />
                   <Text className="font-cuerpo-semi text-base text-red-600">Cerrar sesión</Text>
+                </Pressable>
+
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => router.push('/perfil/email' as Href)}
+                  className="items-center py-2"
+                >
+                  <Text className="font-cuerpo-semi text-base text-organic-accent-600">
+                    Cambiar correo
+                  </Text>
                 </Pressable>
 
                 <Pressable

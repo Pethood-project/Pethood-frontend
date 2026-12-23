@@ -189,7 +189,8 @@ export function UsuariosTabla({
                   <td data-label="Acciones" className="px-4 py-3">
                     <div className="flex flex-wrap justify-center gap-2">
                       <AccionButton icono={Eye} tono="info" onClick={() => setDetalle(usuario.id)}>Ver</AccionButton>
-                      {usuario.estado === "Pendiente_Verificacion" && (
+                      {!usuario.verificado &&
+                        (usuario.estado === "Pendiente_Verificacion" || usuario.estado === "Activo") && (
                         <AccionButton icono={BadgeCheck} tono="exito" onClick={() => setVerificando(usuario.id)}>
                           Verificar
                         </AccionButton>

@@ -75,8 +75,10 @@ export async function pedirUbicacion(opciones?: { forzar?: boolean }): Promise<R
 /**
  * Distancia en texto: metros hasta 1 km, kilómetros con un decimal (coma) de ahí en más.
  * Se usa en la ficha para indicar qué tan lejos está quien publicó.
+ * Con `aproximada`, `km` es el tope de un rango: la ubicación exacta de una persona no se muestra.
  */
-export function distanciaEnTexto(km: number): string {
+export function distanciaEnTexto(km: number, aproximada = false): string {
+  if (aproximada) return `a menos de ${km} km`;
   if (km < 1) return `a ${Math.max(1, Math.round(km * 1000))} m`;
   return `a ${km.toFixed(1).replace('.', ',')} km`;
 }

@@ -70,6 +70,8 @@ export interface PublicacionFeed {
    * se piden con `obtenerPublicacion(id, coordenadas)`. `null` si no hay ubicación ubicable.
    */
   distanciaKm: number | null;
+  /** `distanciaKm` es un tope («a menos de 5 km»): se midió contra una ubicación personal. */
+  distanciaAproximada: boolean;
   enFavoritos: boolean;
   /**
    * Si la mascota es del usuario que consulta (o de su mismo refugio). El feed nunca la

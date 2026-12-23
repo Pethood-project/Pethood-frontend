@@ -132,7 +132,7 @@ export default function FichaPublicacionScreen() {
     Number.isInteger(publicacionId) ? (solicitudEnviadaDe(publicacionId) ?? null) : null,
   );
   /** Distancia a quien publicó, cuando hay ubicación del usuario y del publicador. */
-  const [distanciaKm, setDistanciaKm] = useState<number | null>(null);
+  const [distanciaTexto, setDistanciaTexto] = useState<string | null>(null);
 
   /**
    * Pide la ubicación (reusa la de la sesión) y vuelve a pedir la ficha con las coordenadas
@@ -148,7 +148,11 @@ export default function FichaPublicacionScreen() {
 
     try {
       const conDistancia = await obtenerPublicacion(id, resultado.coordenadas);
-      setDistanciaKm(conDistancia.distanciaKm);
+      setDistanciaTexto(
+        conDistancia.distanciaKm === null
+          ? null
+          : distanciaEnTexto(conDistancia.distanciaKm, conDistancia.distanciaAproximada),
+      );
     } catch {
       // Silencioso: la distancia es información secundaria.
     }
@@ -310,7 +314,6 @@ export default function FichaPublicacionScreen() {
   const fechaPublicacionTexto = fechaPublicacion ? aFechaVisible(fechaPublicacion) : null;
 
   // Distancia a quien publicó, si se pudo calcular (requiere ubicación del usuario).
-  const distanciaTexto = distanciaKm !== null ? distanciaEnTexto(distanciaKm) : null;
 
   return (
     <View className="flex-1 bg-pethood-beige">

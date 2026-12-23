@@ -69,6 +69,7 @@ export function aplicarMensajeNuevo(
       tipo: mensaje.tipo,
       // Un mensaje recién llegado nunca viene eliminado: eso llega aparte, por su evento.
       eliminado: false,
+      eliminadoPorModeracion: false,
     },
     noLeidos: esMio ? actual.noLeidos : actual.noLeidos + 1,
     fechaUltimaActividad: mensaje.fechaAlta,

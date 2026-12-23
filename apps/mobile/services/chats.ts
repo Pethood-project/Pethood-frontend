@@ -100,6 +100,8 @@ export interface UltimoMensaje {
   tipo: TipoMensaje;
   /** El autor lo eliminó: viene sin contenido y la fila dice "Se eliminó este mensaje". */
   eliminado: boolean;
+  /** Con `eliminado`: no fue su autor, lo ocultó un administrador. */
+  eliminadoPorModeracion?: boolean;
 }
 
 export interface Conversacion {
@@ -243,6 +245,8 @@ export interface Mensaje {
    * en su lugar se pinta "Se eliminó este mensaje".
    */
   eliminado: boolean;
+  /** Con `eliminado`: no fue su autor, lo ocultó un administrador. */
+  eliminadoPorModeracion?: boolean;
   /** El mensaje al que éste responde, resumido para la cita, o `null`. */
   respondeA: MensajeCitado | null;
   /** ISO 8601 crudo. La hora la arma `horaVisible`. */
@@ -284,6 +288,10 @@ export interface CabeceraChat {
   contacto: ContactoChat;
   /** Snapshot de presencia. A partir de acá lo actualiza el evento `chat:presencia`. */
   enLinea: boolean;
+  /** Un lado bloqueó al otro: ninguno puede escribir. */
+  bloqueado: boolean;
+  /** Lo bloqueó este usuario (o su refugio), así que lo puede levantar. */
+  bloqueadoPorMi: boolean;
   /**
    * En cuántos MINUTOS suele responder el contacto, o `null` si todavía no hay tendencia.
    * El texto ("responde en ~2 h") lo arma el cliente.
@@ -384,6 +392,15 @@ export async function enviarMensaje(
  */
 export function eliminarMensaje(chatId: number, mensajeId: number): Promise<MensajeEliminado> {
   return del(`/chats/${chatId}/mensajes/${mensajeId}`);
+}
+
+/** Nadie puede escribir en la conversación hasta que se desbloquee. */
+export function bloquearChat(chatId: number): Promise<void> {
+  return post(`/chats/${chatId}/bloqueo`, {});
+}
+
+export function desbloquearChat(chatId: number): Promise<void> {
+  return del(`/chats/${chatId}/bloqueo`);
 }
 
 /**

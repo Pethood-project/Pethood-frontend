@@ -104,6 +104,8 @@ export interface ItemChat {
   ubicacion: UbicacionRefugioEnChat | null;
   /** El autor lo eliminó: en lugar de la burbuja va el aviso, sin contenido ni adjuntos. */
   eliminado: boolean;
+  /** Con `eliminado`: no fue su autor, lo ocultó un administrador. */
+  eliminadoPorModeracion: boolean;
   /** El mensaje al que responde, o `null`. */
   respondeA: CitaChat | null;
   estado: 'enviado' | 'enviando' | 'error';
@@ -219,7 +221,11 @@ export function mezclarPagina(lista: Mensaje[], pagina: Mensaje[]): Mensaje[] {
  * Es lo mismo que mandaría el servidor si se volviera a pedir el historial, así que un
  * refetch posterior no cambia nada. Si el mensaje no está cargado, devuelve la lista intacta.
  */
-export function marcarEliminado(lista: Mensaje[], mensajeId: number): Mensaje[] {
+export function marcarEliminado(
+  lista: Mensaje[],
+  mensajeId: number,
+  porModeracion = false,
+): Mensaje[] {
   const afectado = (mensaje: Mensaje): boolean =>
     (mensaje.id === mensajeId && !mensaje.eliminado) ||
     (mensaje.respondeA?.id === mensajeId && !mensaje.respondeA.eliminado);
@@ -231,6 +237,7 @@ export function marcarEliminado(lista: Mensaje[], mensajeId: number): Mensaje[] 
       return {
         ...mensaje,
         eliminado: true,
+        eliminadoPorModeracion: porModeracion,
         contenido: '',
         imagenUrl: null,
         imagenes: [],
@@ -347,6 +354,7 @@ export function aItems(
       mascota: null,
       ubicacion: null,
       eliminado: false,
+      eliminadoPorModeracion: false,
       respondeA: pendiente.respondeA,
       estado: pendiente.fallo ? ('error' as const) : ('enviando' as const),
     }))
@@ -377,6 +385,7 @@ export function aItems(
     ubicacion: mensaje.ubicacion ?? null,
     // `?? false` / `?? null`: un backend anterior a esta versión no manda los campos.
     eliminado: mensaje.eliminado ?? false,
+    eliminadoPorModeracion: mensaje.eliminadoPorModeracion ?? false,
     respondeA: mensaje.respondeA ? aCita(mensaje.respondeA, miUsuarioId) : null,
     estado: 'enviado' as const,
   }));

@@ -1,6 +1,6 @@
 "use client";
 
-import { Ban, Trash2 } from "lucide-react";
+import { Ban, EyeOff, Trash2 } from "lucide-react";
 import { useState } from "react";
 
 import { MotivoModal } from "@/components/admin/MotivoModal";
@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/Button";
 import { Feedback } from "@/components/ui/Feedback";
 import { Modal } from "@/components/ui/Modal";
 import { bajaPublicacion } from "@/services/admin-moderacion";
-import { bajaAvisoPerdido, bajaResena } from "@/services/admin-reportes";
+import { bajaAvisoPerdido, bajaResena, ocultarMensajeReportado } from "@/services/admin-reportes";
 import { suspenderRefugio, suspenderUsuario } from "@/services/admin-usuarios";
 import { ApiError } from "@/services/api";
 
@@ -27,7 +27,7 @@ interface Accion {
   ejecutar: (motivo: string, token: string) => Promise<unknown>;
 }
 
-/** Qué se le puede hacer al objeto reportado según su tipo. `null` = hoy no hay acción. */
+/** Qué se le puede hacer al objeto reportado según su tipo. `null` = hoy no hay acción. MENSAJE va aparte. */
 function accionDe(r: DetalleReporte): Accion | null {
   const id = r.objeto.id;
   switch (r.tipo) {
@@ -71,21 +71,42 @@ function accionDe(r: DetalleReporte): Accion | null {
         exito: "Aviso dado de baja.",
         ejecutar: (m, t) => bajaAvisoPerdido(id, m, t),
       };
-    case "MENSAJE": {
-      // La acción posible sobre un mensaje es suspender a su autor (spec 008, MENSAJE).
-      const autor = r.objeto.contexto?.find((m) => m.id === id)?.usuario;
-      if (!autor) return null;
-      return {
-        etiqueta: `Suspender a ${autor.nombre}`, tono: "peligro", icono: Ban, conMotivo: true,
-        titulo: `Suspender a ${autor.nombre} ${autor.apellido}`,
-        descripcion: "Es quien escribió el mensaje reportado. No va a poder operar hasta que lo reactives.",
-        exito: "Autor suspendido.",
-        ejecutar: (m, t) => suspenderUsuario(autor.id, m, t),
-      };
-    }
+    case "MENSAJE":
     case "CAMPANIA":
       return null; // no hay baja hasta el Módulo 12 (HU-12.5).
   }
+}
+
+/** Sobre un mensaje hay dos: ocultarlo (si todavía se ve) y suspender a quien lo escribió. */
+function accionesDeMensaje(r: DetalleReporte): Accion[] {
+  const acciones: Accion[] = [];
+  if (r.objeto.estado === "ACTIVO") {
+    acciones.push({
+      etiqueta: "Ocultar el mensaje", tono: "peligro", icono: EyeOff, conMotivo: true,
+      titulo: "Ocultar el mensaje",
+      descripcion: "Deja de verse en la conversación para los dos y se le avisa a quien lo escribió con el motivo.",
+      exito: "Mensaje ocultado.",
+      ejecutar: (m, t) => ocultarMensajeReportado(r.id, m, t),
+    });
+  }
+  const autor = r.objeto.contexto?.find((m) => m.id === r.objeto.id)?.usuario;
+  if (autor) {
+    acciones.push({
+      etiqueta: `Suspender a ${autor.nombre}`, tono: "peligro", icono: Ban, conMotivo: true,
+      titulo: `Suspender a ${autor.nombre} ${autor.apellido}`,
+      descripcion: "Es quien escribió el mensaje reportado. No va a poder operar hasta que lo reactives.",
+      exito: "Autor suspendido.",
+      ejecutar: (m, t) => suspenderUsuario(autor.id, m, t),
+    });
+  }
+  return acciones;
+}
+
+/** Ya actuada: el objeto está de baja o suspendido, no hay nada más que hacer acá. */
+function accionesDe(r: DetalleReporte): Accion[] {
+  if (r.tipo === "MENSAJE") return accionesDeMensaje(r);
+  const accion = r.objeto.estado === "ACTIVO" ? accionDe(r) : null;
+  return accion ? [accion] : [];
 }
 
 // Atajos para actuar sobre el objeto sin salir del reporte. Resolver el reporte es aparte.
@@ -98,25 +119,24 @@ export function AccionesObjeto({
   token: string;
   onHecho: (mensaje: string) => unknown;
 }) {
-  const [abierta, setAbierta] = useState(false);
+  const [accion, setAccion] = useState<Accion | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const accion = accionDe(reporte);
+  const acciones = accionesDe(reporte);
 
   if (reporte.tipo === "CAMPANIA") {
     return <p className="text-xs text-neutral-500">Todavía no hay baja de campañas: lo único posible es suspender al refugio.</p>;
   }
-  // Ya actuada: el objeto está de baja o suspendido, no hay nada más que hacer acá.
-  if (!accion || reporte.objeto.estado !== "ACTIVO") return null;
+  if (acciones.length === 0) return null;
 
   async function confirmar(motivo: string) {
     if (!accion) return;
     setError(null);
     try {
       await accion.ejecutar(motivo, token);
-      setAbierta(false);
+      setAccion(null);
       await onHecho(accion.exito);
     } catch (err) {
-      setAbierta(false);
+      setAccion(null);
       setError(err instanceof ApiError ? err.message : "No pudimos completar la acción. Intentá de nuevo.");
     }
   }
@@ -124,18 +144,22 @@ export function AccionesObjeto({
   return (
     <div className="space-y-2">
       {error && <Feedback tipo="error" mensaje={error} />}
-      <AccionButton icono={accion.icono} tono={accion.tono} onClick={() => setAbierta(true)}>
-        {accion.etiqueta}
-      </AccionButton>
+      <div className="flex flex-wrap gap-2">
+        {acciones.map((a) => (
+          <AccionButton key={a.etiqueta} icono={a.icono} tono={a.tono} onClick={() => setAccion(a)}>
+            {a.etiqueta}
+          </AccionButton>
+        ))}
+      </div>
 
-      {abierta && accion.conMotivo && (
-        <MotivoModal titulo={accion.titulo} descripcion={accion.descripcion} onCerrar={() => setAbierta(false)} onConfirmar={confirmar} />
+      {accion?.conMotivo && (
+        <MotivoModal titulo={accion.titulo} descripcion={accion.descripcion} onCerrar={() => setAccion(null)} onConfirmar={confirmar} />
       )}
-      {abierta && !accion.conMotivo && (
-        <Modal titulo={accion.titulo} onCerrar={() => setAbierta(false)}>
+      {accion && !accion.conMotivo && (
+        <Modal titulo={accion.titulo} onCerrar={() => setAccion(null)}>
           <p className="mb-4 text-sm text-neutral-700">{accion.descripcion} ¿Confirmás?</p>
           <div className="flex justify-end gap-2">
-            <Button variant="secondary" onClick={() => setAbierta(false)}>Cancelar</Button>
+            <Button variant="secondary" onClick={() => setAccion(null)}>Cancelar</Button>
             <Button onClick={() => confirmar("")}>Confirmar</Button>
           </div>
         </Modal>

@@ -32,7 +32,9 @@ import {
 import type { ArchivoAdjunto } from '@/services/api';
 import { ApiError } from '@/services/api';
 import {
+  bloquearChat,
   compartirMascota as compartirMascotaEnSala,
+  desbloquearChat,
   eliminarMensaje,
   enviarMensaje,
   enviarUbicacionRefugio as enviarUbicacionEnSala,
@@ -67,7 +69,7 @@ export interface EstadoSalaChat {
   enLinea: boolean;
   /** El socket está caído: la franja de "Sin conexión" del header. */
   desconectado: boolean;
-  /** `false` si la cuenta del contacto se dio de baja: se puede leer pero no escribir. */
+  /** `false` si la cuenta del contacto se dio de baja o hay un bloqueo: se lee, no se escribe. */
   puedeEscribir: boolean;
   recargar: () => void;
   cargarMasViejos: () => void;
@@ -76,6 +78,8 @@ export interface EstadoSalaChat {
   descartar: (claveLocal: string) => void;
   /** Elimina un mensaje propio. Rechaza con el `ApiError` del servidor si no se pudo. */
   eliminar: (mensajeId: number) => Promise<void>;
+  /** Bloquea o desbloquea al contacto. Rechaza con el `ApiError` del servidor. */
+  cambiarBloqueo: (bloquear: boolean) => Promise<void>;
   /** Comparte una mascota de favoritos. Rechaza con el `ApiError` del servidor. */
   compartirMascota: (mascotaId: number) => Promise<void>;
   /** Manda la ubicación del refugio. Rechaza con el `ApiError` del servidor. */
@@ -303,6 +307,15 @@ export function useSalaChat(chatId: number, miUsuarioId: number, token: string |
     [chatId],
   );
 
+  const cambiarBloqueo = useCallback(
+    async (bloquear: boolean): Promise<void> => {
+      await (bloquear ? bloquearChat(chatId) : desbloquearChat(chatId));
+      // Se vuelve a pedir: al desbloquear, el otro lado puede tener su propio bloqueo.
+      await cargar({ silencioso: true });
+    },
+    [chatId, cargar],
+  );
+
   /**
    * Manda una tarjeta (mascota o ubicación) y la suma a la lista con lo que responde el
    * servidor. No es optimista: la tarjeta necesita los datos que resuelve el backend (la foto,
@@ -380,9 +393,9 @@ export function useSalaChat(chatId: number, miUsuarioId: number, token: string |
     };
 
     /** El autor eliminó un mensaje: puede ser el otro, o yo desde otro dispositivo. */
-    const alMensajeEliminado = ({ chatId: sala, mensajeId }: EventoMensajeEliminado): void => {
+    const alMensajeEliminado = ({ chatId: sala, mensajeId, porModeracion }: EventoMensajeEliminado): void => {
       if (!montado.current || sala !== chatId) return;
-      setConfirmados((actuales) => marcarEliminado(actuales, mensajeId));
+      setConfirmados((actuales) => marcarEliminado(actuales, mensajeId, porModeracion));
     };
 
     /** `chat:leido` y `chat:entregado` son el mismo hecho en dos momentos. */
@@ -460,17 +473,18 @@ export function useSalaChat(chatId: number, miUsuarioId: number, token: string |
     error,
     cargandoMas,
     hayMas,
-    enLinea,
+    enLinea: enLinea && !cabecera?.bloqueado,
     desconectado,
     // Mientras no sabemos quién es el contacto se asume que sí, para no deshabilitar el
     // input durante la carga y que parpadee al habilitarse.
-    puedeEscribir: cabecera?.contacto.activo ?? true,
+    puedeEscribir: cabecera ? cabecera.contacto.activo && !cabecera.bloqueado : true,
     recargar,
     cargarMasViejos,
     enviar,
     reintentar,
     descartar,
     eliminar,
+    cambiarBloqueo,
     compartirMascota,
     enviarUbicacion,
   } satisfies EstadoSalaChat;

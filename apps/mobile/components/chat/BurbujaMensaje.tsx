@@ -145,7 +145,11 @@ function AvisoEliminado({ item }: { item: ItemChat }) {
             propia ? 'text-white/85' : 'text-organic-neutral-500'
           }`}
         >
-          {propia ? 'Eliminaste este mensaje' : 'Se eliminó este mensaje'}
+          {item.eliminadoPorModeracion
+            ? 'Un moderador eliminó este mensaje'
+            : propia
+              ? 'Eliminaste este mensaje'
+              : 'Se eliminó este mensaje'}
         </Text>
       </View>
 

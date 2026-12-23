@@ -104,9 +104,11 @@ export function FilaConversacion({
   // Un eliminado propio lo dice en primera persona, como la burbuja; por eso tampoco lleva
   // el "Vos:" adelante.
   const preview = eliminado
-    ? ultimoMensaje?.esMio
-      ? 'Eliminaste este mensaje'
-      : 'Se eliminó este mensaje'
+    ? ultimoMensaje?.eliminadoPorModeracion
+      ? 'Un moderador eliminó este mensaje'
+      : ultimoMensaje?.esMio
+        ? 'Eliminaste este mensaje'
+        : 'Se eliminó este mensaje'
     : tarjeta
       ? tarjeta.texto
       : soloVideo

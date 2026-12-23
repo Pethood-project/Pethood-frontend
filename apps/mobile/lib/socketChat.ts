@@ -60,6 +60,8 @@ export interface EventoAcuse {
 export interface EventoMensajeEliminado {
   chatId: number;
   mensajeId: number;
+  /** Lo ocultó un administrador. Ausente si lo eliminó su autor. */
+  porModeracion?: true;
 }
 
 export interface EventoNoLeidos {

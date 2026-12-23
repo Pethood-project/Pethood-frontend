@@ -138,6 +138,9 @@ export default function ConversacionScreen() {
   /** El mensaje propio que se pidió eliminar, a la espera de confirmación, o `null`. */
   const [aEliminar, setAEliminar] = useState<number | null>(null);
   const [eliminando, setEliminando] = useState(false);
+  /** Qué se pidió confirmar sobre el bloqueo del contacto, o `null`. */
+  const [bloqueo, setBloqueo] = useState<'bloquear' | 'desbloquear' | null>(null);
+  const [cambiandoBloqueo, setCambiandoBloqueo] = useState(false);
   /** Clave del mensaje al que se acaba de llegar desde una cita: destella un momento. */
   const [resaltado, setResaltado] = useState<string | null>(null);
 
@@ -629,6 +632,22 @@ export default function ConversacionScreen() {
     [sala, router, verAviso, nombreContacto, resaltado, irAMensaje],
   );
 
+  const confirmarBloqueo = async (): Promise<void> => {
+    if (bloqueo === null) return;
+    setCambiandoBloqueo(true);
+    try {
+      await sala.cambiarBloqueo(bloqueo === 'bloquear');
+      setRespondiendo(null);
+    } catch (err) {
+      toast.mostrarError(
+        err instanceof ApiError ? err.message : 'Revisá tu conexión e intentalo de nuevo.',
+      );
+    } finally {
+      setCambiandoBloqueo(false);
+      setBloqueo(null);
+    }
+  };
+
   const volver = useCallback((): void => {
     // Antes de navegar: si el teclado se cierra junto con la pantalla, la animación de
     // salida arranca con el hueco todavía puesto.
@@ -654,6 +673,7 @@ export default function ConversacionScreen() {
             const contacto = sala.cabecera?.contacto;
             if (contacto) setReportado({ tipo: contacto.tipo, objetoId: contacto.id });
           }}
+          onBloquear={sala.puedeEscribir ? () => setBloqueo('bloquear') : undefined}
           onVerPerfil={() => {
             const contacto = sala.cabecera?.contacto;
             if (!contacto) return;
@@ -758,8 +778,24 @@ export default function ConversacionScreen() {
             <View className="flex-row items-center justify-center gap-1.5 bg-organic-neutral-100 px-4 pb-2">
               <Ionicons name="information-circle-outline" size={13} color={PALETA.neutral[600]} />
               <Text className="font-cuerpo text-[12px] text-organic-neutral-600">
-                Esta cuenta fue dada de baja. Podés leer la conversación, pero no responder.
+                {sala.cabecera?.bloqueadoPorMi
+                  ? 'Bloqueaste a este contacto.'
+                  : sala.cabecera?.bloqueado
+                    ? 'No podés escribir en esta conversación.'
+                    : 'Esta cuenta fue dada de baja. Podés leer la conversación, pero no responder.'}
               </Text>
+              {sala.cabecera?.bloqueadoPorMi ? (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => setBloqueo('desbloquear')}
+                  hitSlop={12}
+                  className="active:opacity-70"
+                >
+                  <Text className="font-cuerpo-semi text-[12px] text-organic-accent-600">
+                    Desbloquear
+                  </Text>
+                </Pressable>
+              ) : null}
             </View>
           )}
         </Animated.View>
@@ -873,6 +909,26 @@ export default function ConversacionScreen() {
         cargando={eliminando}
         onConfirmar={() => void confirmarEliminacion()}
         onCerrar={() => setAEliminar(null)}
+      />
+
+      <ConfirmDialog
+        visible={bloqueo !== null}
+        tono="bloqueo"
+        icono="ban-outline"
+        titulo={
+          bloqueo === 'desbloquear'
+            ? `¿Desbloquear a ${nombreContacto}?`
+            : `¿Bloquear a ${nombreContacto}?`
+        }
+        mensaje={
+          bloqueo === 'desbloquear'
+            ? 'Van a poder volver a escribirse.'
+            : 'Ninguno de los dos va a poder escribir en esta conversación. Lo podés deshacer cuando quieras, y las solicitudes en curso siguen igual.'
+        }
+        textoConfirmar={bloqueo === 'desbloquear' ? 'Desbloquear' : 'Bloquear'}
+        cargando={cambiandoBloqueo}
+        onConfirmar={() => void confirmarBloqueo()}
+        onCerrar={() => setBloqueo(null)}
       />
 
       {/* Reglas de adjuntos: informativo, un solo botón. `tono="advertencia"` porque no

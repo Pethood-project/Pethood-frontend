@@ -40,6 +40,8 @@ interface CabeceraConversacionProps {
   onVolver: () => void;
   /** Reporta al contacto (spec 008). Sin esto no se muestra la bandera. */
   onReportar?: () => void;
+  /** Bloquea al contacto. Sin esto (ya hay un bloqueo) no se muestra el botón. */
+  onBloquear?: () => void;
   /** Abre el perfil público del contacto (spec 023). Se toca la foto o el nombre. */
   onVerPerfil?: () => void;
 }
@@ -117,6 +119,7 @@ export function CabeceraConversacion({
   desconectado,
   onVolver,
   onReportar,
+  onBloquear,
   onVerPerfil,
 }: CabeceraConversacionProps) {
   return (
@@ -162,12 +165,24 @@ export function CabeceraConversacion({
           </View>
         </Pressable>
 
+        {contacto && onBloquear ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Bloquear a ${contacto.nombre}`}
+            onPress={onBloquear}
+            hitSlop={4}
+            className="h-9 w-9 items-center justify-center rounded-full border border-organic-neutral-300 active:opacity-70"
+          >
+            <Ionicons name="ban-outline" size={17} color={PALETA.neutral[700]} />
+          </Pressable>
+        ) : null}
+
         {contacto && onReportar ? (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`Reportar a ${contacto.nombre}`}
             onPress={onReportar}
-            hitSlop={8}
+            hitSlop={4}
             className="h-9 w-9 items-center justify-center rounded-full border border-red-200 bg-red-50 active:opacity-70"
           >
             <Ionicons name="flag-outline" size={17} color={PALETA.estado.error} />

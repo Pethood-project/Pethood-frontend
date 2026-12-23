@@ -35,6 +35,7 @@ function itemDePrevia(contenido: string): ItemChat {
     mascota: null,
     ubicacion: null,
     eliminado: false,
+    eliminadoPorModeracion: false,
     respondeA: null,
     estado: 'enviado',
   };

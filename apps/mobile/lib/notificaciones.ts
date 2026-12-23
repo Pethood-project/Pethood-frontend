@@ -264,6 +264,12 @@ const ESTILOS: Record<string, EstiloNotificacion> = {
     tono: TONOS.alerta,
     categoria: 'otras',
   },
+  REFUGIO_DADO_DE_BAJA: {
+    titulo: 'Refugio dado de baja',
+    icono: 'business',
+    tono: TONOS.alerta,
+    categoria: 'otras',
+  },
   CONTRASENA_CAMBIADA: {
     titulo: 'Contraseña cambiada',
     icono: 'key',

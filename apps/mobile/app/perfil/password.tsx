@@ -24,7 +24,7 @@ import { validarPasswordNueva } from '@/shared/validation/password';
 export default function CambiarPasswordScreen() {
   const router = useRouter();
   const toast = useToast();
-  const { token } = useSesion();
+  const { token, actualizarToken } = useSesion();
 
   const [tienePassword, setTienePassword] = useState(true);
   const [cargando, setCargando] = useState(true);
@@ -65,7 +65,8 @@ export default function CambiarPasswordScreen() {
     setGuardando(true);
     setFormError(undefined);
     try {
-      await cambiarPassword(token, nueva, tienePassword ? actual : undefined);
+      const sesion = await cambiarPassword(token, nueva, tienePassword ? actual : undefined);
+      await actualizarToken(sesion.token);
       toast.mostrarExito('Tu contraseña se actualizó con éxito');
       router.back();
     } catch (error) {

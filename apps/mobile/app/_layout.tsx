@@ -87,6 +87,7 @@ function RootNavigator() {
         <Stack.Screen name="(auth)" />
       </Stack.Protected>
 
+      {/* Toda pantalla con sesión va declarada acá: las que faltan se abren igual, sin guard. */}
       <Stack.Protected guard={autenticado}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="home" />
@@ -109,6 +110,10 @@ function RootNavigator() {
         {/* HU-6.4. Se abre tocando una tarjeta de "Mis mascotas". */}
         <Stack.Screen name="mascotas/[id]/index" options={{ presentation: 'card' }} />
         <Stack.Screen name="mascotas/[id]/editar" options={{ presentation: 'card' }} />
+        <Stack.Screen name="mascotas/[id]/historia-clinica/index" />
+        <Stack.Screen name="mascotas/[id]/historia-clinica/nuevo" />
+        <Stack.Screen name="mascotas/[id]/historia-clinica/[registroId]/index" />
+        <Stack.Screen name="mascotas/[id]/historia-clinica/[registroId]/editar" />
         {/* "Mis publicaciones". Fuera de las tabs, como Favoritos: se entra desde el Perfil y
             el back vuelve al origen real. */}
         <Stack.Screen name="publicaciones/index" />
@@ -120,7 +125,7 @@ function RootNavigator() {
         {/* GUI-27. Bandeja de quien publicó la mascota (HU-7.4/7.5) — refugio o adoptante
             particular, no una tab fija: se entra desde el Perfil y desde el bloqueo al
             eliminar una mascota con solicitudes abiertas. */}
-        <Stack.Screen name="solicitudes" options={{ presentation: 'card' }} />
+        <Stack.Screen name="solicitudes/index" options={{ presentation: 'card' }} />
         <Stack.Screen name="solicitudes/[id]" options={{ presentation: 'card' }} />
         {/* Preguntas propias del refugio para el formulario de solicitud: se entra desde el
             Perfil en la vista de refugio. */}
@@ -154,6 +159,9 @@ function RootNavigator() {
             «Publicado por» de la ficha y desde la cabecera del chat. */}
         <Stack.Screen name="perfiles/usuario/[id]" options={{ presentation: 'card' }} />
         <Stack.Screen name="perfiles/refugio/[id]" options={{ presentation: 'card' }} />
+        <Stack.Screen name="notificaciones/index" />
+        <Stack.Screen name="resenas/index" />
+        <Stack.Screen name="resenas/pendientes" />
         <Stack.Screen name="+not-found" />
       </Stack.Protected>
     </Stack>

@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { ImagePickerAsset } from 'expo-image-picker';
-import { Link, router } from 'expo-router';
+import { Link, router, type Href } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Platform, Pressable, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -97,6 +97,7 @@ export default function RegisterScreen() {
   const [fechaPicker, setFechaPicker] = useState(fechaNacimientoMaxima);
   const [loading, setLoading] = useState(false);
   const [formError, setFormError] = useState<string | undefined>();
+  const [emailYaRegistrado, setEmailYaRegistrado] = useState(false);
   const [errors, setErrors] = useState<RegisterErrors>({});
 
   const fechaMinima = useMemo(() => fechaNacimientoMinima(), []);
@@ -261,6 +262,7 @@ export default function RegisterScreen() {
 
     setLoading(true);
     setFormError(undefined);
+    setEmailYaRegistrado(false);
     try {
       await registro(
         {
@@ -285,6 +287,7 @@ export default function RegisterScreen() {
           ? error.mensaje
           : 'No pudimos crear tu cuenta. Revisá tu conexión e intentalo de nuevo.';
       setFormError(mensaje);
+      setEmailYaRegistrado(error instanceof ApiError && error.codigo === 'EMAIL_DUPLICADO');
     } finally {
       setLoading(false);
     }
@@ -544,6 +547,24 @@ export default function RegisterScreen() {
 
           {formError ? (
             <Text className="mb-3 font-cuerpo text-[15px] text-red-500">{formError}</Text>
+          ) : null}
+
+          {/* También es el camino de quien dio de baja su cuenta y quiere volver. */}
+          {emailYaRegistrado ? (
+            <Pressable
+              onPress={() =>
+                router.push({
+                  pathname: '/recuperar',
+                  params: { email: form.email.trim() },
+                } as unknown as Href)
+              }
+              accessibilityRole="button"
+              className="mb-3 min-h-[44px] justify-center"
+            >
+              <Text className="font-cuerpo-semi text-[16px] text-organic-accent-700">
+                ¿Es tu cuenta? Recuperá el acceso con un código
+              </Text>
+            </Pressable>
           ) : null}
 
           <View className="mt-4">

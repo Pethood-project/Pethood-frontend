@@ -95,12 +95,13 @@ export function previewUbicacion(
   });
 }
 
+/** Cierra las sesiones de los demás dispositivos y devuelve el token nuevo para este. */
 export function cambiarPassword(
   token: string,
   passwordNueva: string,
   passwordActual?: string,
-): Promise<void> {
-  return apiFetch<void>('/usuarios/me/password', {
+): Promise<{ token: string }> {
+  return apiFetch<{ token: string }>('/usuarios/me/password', {
     method: 'PATCH',
     token,
     body: {

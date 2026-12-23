@@ -11,6 +11,7 @@ import {
   esMiembroDeRefugio,
   establecerAmbito,
   guardarSesion,
+  guardarToken,
   guardarUsuario,
   obtenerToken,
   obtenerUsuario,
@@ -42,6 +43,8 @@ interface ContextoSesion {
   cambiarVistaRefugio: (activa: boolean) => void;
   establecerSesion: (token: string, usuario: Usuario) => Promise<void>;
   actualizarUsuario: (usuario: Usuario) => Promise<void>;
+  /** Cambia el token sin tocar nada más: al cambiar la contraseña, el anterior deja de valer. */
+  actualizarToken: (token: string) => Promise<void>;
   iniciarSesion: (email: string, contrasena: string) => Promise<void>;
   cerrarSesion: () => Promise<void>;
 }
@@ -128,6 +131,11 @@ export function SesionProvider({ children }: { children: ReactNode }) {
     await guardarUsuario(nuevoUsuario);
   }, []);
 
+  const actualizarToken = useCallback(async (nuevoToken: string) => {
+    await guardarToken(nuevoToken);
+    setToken(nuevoToken);
+  }, []);
+
   const iniciarSesion = useCallback(
     async (email: string, contrasena: string) => {
       const respuesta = await authService.login(email, contrasena);
@@ -190,6 +198,7 @@ export function SesionProvider({ children }: { children: ReactNode }) {
       cambiarVistaRefugio,
       establecerSesion,
       actualizarUsuario,
+      actualizarToken,
       iniciarSesion,
       cerrarSesion,
     }),
@@ -204,6 +213,7 @@ export function SesionProvider({ children }: { children: ReactNode }) {
       cambiarVistaRefugio,
       establecerSesion,
       actualizarUsuario,
+      actualizarToken,
       iniciarSesion,
       cerrarSesion,
     ],
